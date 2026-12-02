@@ -47,7 +47,7 @@ final class Messenger {
     void chat(CommandSender to, Component c) {
         if (c == null) return;
         Component prefix = render("prefix");
-        to.sendMessage(prefix == null ? c : prefix.append(c));
+        to.sendMessage(BedrockSupport.adapt(to, prefix == null ? c : prefix.append(c)));
     }
 
     /**
@@ -57,7 +57,7 @@ final class Messenger {
      */
     void denied(Player p, String key, boolean gate, boolean guide, TagResolver... resolvers) {
         Component body = render(key, resolvers);
-        if (body != null) p.sendActionBar(body);
+        if (body != null) p.sendActionBar(BedrockSupport.adapt(p, body));
         if (!gate && !guide) return;
 
         UUID id = p.getUniqueId();
@@ -86,7 +86,7 @@ final class Messenger {
      */
     void deniedWithoutGuide(Player p, String key, String warningKey) {
         Component body = render(key);
-        if (body != null) p.sendActionBar(body);
+        if (body != null) p.sendActionBar(BedrockSupport.adapt(p, body));
 
         UUID id = p.getUniqueId();
         long now = System.currentTimeMillis();
@@ -178,6 +178,6 @@ final class Messenger {
     }
 
     static void line(CommandSender to, Component c) {
-        if (c != null) to.sendMessage(c);
+        if (c != null) to.sendMessage(BedrockSupport.adapt(to, c));
     }
 }

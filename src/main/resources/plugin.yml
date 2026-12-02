@@ -3,6 +3,7 @@ version: '${version}'
 main: space.gorogoro.minaraiguard.MinaraiGuard
 api-version: '1.21'
 description: 新規プレイヤーの見習い期間とスポーン地点の保護で、他の人の建築と景観を守ります
+softdepend: [floodgate, Geyser-Spigot]
 
 commands:
   minarai:

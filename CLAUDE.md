@@ -68,6 +68,7 @@
 - 見習いとモブによる畑・亀の卵の踏み荒らしは、範囲の真下なら高さを問わず防ぐ(地下の共同農場のため)。昇格後のプレイヤーは、min-y より下では制限しない(一定の信用が置けるため)
 
 ### 案内表示
+- 統合版のプレイヤーには、案内の `▶` を `»` に置き換えて送る(統合版のフォントに `▶` が無いため)。判定は Floodgate があれば Floodgate、無ければ Geyser-Spigot の API で行う(softdepend。どちらも無ければ Java 版として扱う)。状態は持たず、送るたびに確認する
 - アクションバー: 制限にかかるたびに毎回
 - 見習いがスポーンに `member-blocks`(看板)を置こうとしたときは、専用のメッセージ(`spawn-member-apprentice`)を出す。チャット案内は /minarai のみ(/shigen は出さない)。壊そうとしたときは通常のスポーンのメッセージ
 - チャット案内(/shigen と /minarai のクリック可能な案内): ログイン中に初めて制限にかかったときの 1 回だけ
@@ -113,3 +114,4 @@
 - `SessionListener.java`: ログイン・ログアウト
 - `MinaraiCommand.java` / `ShigenCommand.java`: コマンド(ShigenCommand は /shigen・/shigennether・/okome で共用)
 - `Perms.java`: 権限ノード
+- `BedrockSupport.java`: 統合版かどうかの判定(`FloodgateHook.java`・`GeyserHook.java` で各 API を呼ぶ)
