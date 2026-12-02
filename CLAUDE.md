@@ -21,7 +21,7 @@
 - Paper 1.21.11 / Java 21
 - ビルド: `gradlew.bat clean build`(Windows)。「ビルドして」と言われたら常にクリーンビルドする。成果物は `build/libs/`
 - パッケージ: `space.gorogoro.minaraiguard`(**すべて小文字**。大文字が混ざると plugin.yml の main と一致せず起動しない)
-- 動作確認はサーバーを再起動して行う。PlugManX での読み込みは権限やコマンドの登録が不完全になることがある
+- plugman load / plugman reload(PlugManX)での読み込みを前提にする。変更のたびに、再読み込みで状態が正しく作り直されるか(オンラインのプレイヤーの再判定、DB の書き込み待ちの保存、タスクの停止、権限・コマンドの登録)を確認する
 
 ## 最重要の設計方針
 
