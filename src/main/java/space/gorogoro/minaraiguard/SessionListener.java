@@ -23,7 +23,8 @@ final class SessionListener implements Listener {
     public void onJoin(PlayerJoinEvent e) {
         Player p = e.getPlayer();
         plugin.apprentices().refresh(p);
-        if (!p.hasPlayedBefore()) {
+        // 見習い期間中はログインのたびに案内する
+        if (plugin.apprentices().isApprentice(p)) {
             // 参加メッセージに埋もれないよう少し遅らせる
             plugin.getServer().getScheduler().runTaskLater(plugin, () -> {
                 if (p.isOnline()) plugin.messenger().welcome(p);

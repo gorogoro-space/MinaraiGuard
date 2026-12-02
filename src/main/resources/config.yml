@@ -263,7 +263,7 @@ messages:
   setgate-okome-success: "<green>現在地をお米の迷宮型施設の移動先に設定しました</green>"
   
   # その他
-  welcome: <green>ようこそ!</green><white>最初の<hours>時間は見習い期間で、他の人の建築や景観は壊せません。資源採取は必ず資源ワールドでお願いします</white>
+  welcome: <gold>ようこそ!最初の<hours>時間は見習期間で、他人の建築や景観は壊せません。<newline>資源採取は必ず資源ワールドでお願いします。</gold>
   promoted-title: <gold>見習い期間が終了しました!</gold>
   promoted-subtitle: <white>これからは自由に建築・採掘できます</white>
   status-apprentice: <white>見習い期間中です。昇格まであと<green><remaining></green></white>
