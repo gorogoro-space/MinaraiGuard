@@ -12,7 +12,7 @@ import org.bukkit.event.player.PlayerTeleportEvent;
 import java.util.function.Function;
 
 /**
- * /shigen・/shigennether 資源ゲート・資源ネザーゲート前へ移動する。
+ * /shigen・/shigennether・/okome 資源ゲート・資源ネザーゲート・お米の迷宮型施設の前へ移動する。
  * 移動先のチャンクは非同期で読み込むので、未読み込みでもサーバーは止まらない。
  */
 final class ShigenCommand implements CommandExecutor {
@@ -20,14 +20,18 @@ final class ShigenCommand implements CommandExecutor {
     private final MinaraiGuard plugin;
     private final Function<GuardSettings, GuardSettings.Gate> gate;
     private final String permission;
-    private final String messagePrefix; // メッセージキーの接頭辞(shigen / shigennether)
+    private final String messagePrefix; // メッセージキーの接頭辞(shigen / shigennether / okome)
+    private final String setgateCommand; // 移動先を設定するコマンド(未設定のときのログに出す)
+    private final boolean showResetNotice; // 移動後に資源ワールドのリセット案内を出すか
 
     ShigenCommand(MinaraiGuard plugin, Function<GuardSettings, GuardSettings.Gate> gate,
-                  String permission, String messagePrefix) {
+                  String permission, String messagePrefix, String setgateCommand, boolean showResetNotice) {
         this.plugin = plugin;
         this.gate = gate;
         this.permission = permission;
         this.messagePrefix = messagePrefix;
+        this.setgateCommand = setgateCommand;
+        this.showResetNotice = showResetNotice;
     }
 
     @Override
@@ -44,7 +48,7 @@ final class ShigenCommand implements CommandExecutor {
         }
         GuardSettings.Gate g = gate.apply(plugin.settings());
         if (g == null) {
-            plugin.getLogger().warning("/" + label + " の移動先が設定されていません(/minarai setgate nether で設定してください)");
+            plugin.getLogger().warning("/" + label + " の移動先が設定されていません(" + setgateCommand + " で設定してください)");
             m.chat(p, m.render(messagePrefix + "-failed"));
             return true;
         }
@@ -90,7 +94,7 @@ final class ShigenCommand implements CommandExecutor {
         Messenger m = plugin.messenger();
         if (ok) {
             m.chat(p, m.render(messagePrefix + "-teleported"));
-            Messenger.line(p, m.resetNotice());
+            if (showResetNotice) Messenger.line(p, m.resetNotice());
         } else {
             m.chat(p, m.render(messagePrefix + "-failed"));
         }

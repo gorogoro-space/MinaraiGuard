@@ -74,8 +74,9 @@ Paper 1.21.11 と Java 21 で動作するように作られています。
 3. 生成された `plugins/MinaraiGuard/config.yml` で、スポーン範囲を自分のサーバーに合わせて設定し、`/minarai reload` を実行します。
 4. 管理者が資源ゲートの前に立ち、ゲートの方を向いて `/minarai setgate` を実行します。その場所と向きが `/shigen` の移動先として保存されます。
 5. 同じように資源ネザーゲートの前で `/minarai setgate nether` を実行すると、`/shigennether` の移動先として保存されます。
+6. お米の迷宮型施設の前で `/minarai setgate okome` を実行すると、`/okome` の移動先として保存されます。
 
-スポーン範囲と資源ゲートの座標は必須設定です(資源ゲートの高さと向きは省略でき、省略時は地表に移動します)。config.yml からこれらの項目が欠けていると、起動時にエラーを出してプラグインを無効化します。資源ネザーゲートは任意の設定で、未設定の間は `/shigennether` で移動できません。
+スポーン範囲と資源ゲートの座標は必須設定です(資源ゲートの高さと向きは省略でき、省略時は地表に移動します)。config.yml からこれらの項目が欠けていると、起動時にエラーを出してプラグインを無効化します。資源ネザーゲートとお米の迷宮型施設は任意の設定で、未設定の間は `/shigennether`・`/okome` で移動できません。
 
 ## ビルド
 
@@ -109,8 +110,10 @@ gradle build
 | `/minarai` | 見習い期間の残り時間を表示 | なし |
 | `/shigen` | 資源ゲートの前へ移動(資源ワールドのリセット日も表示) | `minarai.shigen` |
 | `/shigennether` | 資源ネザーゲートの前へ移動(資源ワールドのリセット日も表示) | `minarai.shigennether` |
+| `/okome` | お米の迷宮型施設の前へ移動(wiki の案内も表示) | `minarai.okome` |
 | `/minarai setgate` | 現在地と向きを `/shigen` の移動先に設定 | `minarai.admin` |
 | `/minarai setgate nether` | 現在地と向きを `/shigennether` の移動先に設定 | `minarai.admin` |
+| `/minarai setgate okome` | 現在地と向きを `/okome` の移動先に設定 | `minarai.admin` |
 | `/minarai reload` | 設定を再読み込み | `minarai.admin` |
 
 別のワールドにあるゲートへ移動するときは、頭に乗せている MOB やプレイヤーを降ろしてから移動します(乗客がいると別のワールドへテレポートできないため)。
@@ -124,7 +127,8 @@ gradle build
 | `minarai.notify` | 警戒モードに入ったプレイヤーの通知を受け取る | OP |
 | `minarai.shigen` | `/shigen` で資源ゲートへ移動できる(権限管理プラグインで false にした場合のみ使えなくなる) | 全員 |
 | `minarai.shigennether` | `/shigennether` で資源ネザーゲートへ移動できる(権限管理プラグインで false にした場合のみ使えなくなる) | 全員 |
-| `minarai.admin` | `/minarai reload` と `/minarai setgate`(`nether` を含む)を実行できる | OP |
+| `minarai.okome` | `/okome` でお米の迷宮型施設へ移動できる(権限管理プラグインで false にした場合のみ使えなくなる) | 全員 |
+| `minarai.admin` | `/minarai reload` と `/minarai setgate`(`nether`・`okome` を含む)を実行できる | OP |
 
 ## 設定
 
@@ -135,6 +139,7 @@ gradle build
 | `spawn-protection` | スポーン保護の範囲(必須)。`min-y` が無い場合は起動時に 63 で追加します |
 | `resource-gate` | `/shigen` の移動先(必須)。`/minarai setgate` で設定できます |
 | `resource-nether-gate` | `/shigennether` の移動先(任意)。`/minarai setgate nether` で設定できます |
+| `okome-gate` | `/okome` の移動先(任意)。`/minarai setgate okome` で設定できます |
 | `resource-reset.day-of-month` | 資源ワールドのリセット日(毎月何日か)。0 で案内しない |
 | `resource-reset.time` | リセットされる時刻(例: `"05:20"`) |
 | `resource-reset.time-zone` | 時刻の基準となるタイムゾーン(例: `Asia/Tokyo`)。空欄ならサーバーの設定 |
@@ -165,7 +170,7 @@ gradle build
 | スポーン | 道具でブロックを変化させようとした | 全員 | スポーン地点ではこの道具を使えません | なし |
 | スポーン | 普通のトロッコ以外を置こうとした | 全員 | スポーン地点では(種類)は置けません | なし |
 
-チャット案内は、ログイン中に初めて制限にかかったときの 1 回だけ表示されます(警戒モード中は一定間隔で繰り返し)。このほか、初回ログイン時の歓迎メッセージ(`/shigen`・`/shigennether`・`/minarai` の案内付き)、昇格時のタイトル表示があります。`/shigen` や `/shigennether` で移動したときには、「資源ワールドは毎月1日5:20にリセットされます(あと3日)」のように、リセットまでの残り時間も表示します。残りが1日を切ると「あと○時間○分」の表示になり、残りが少ないとき(初期値は 3 日未満)は赤色で目立たせます。
+チャット案内は、ログイン中に初めて制限にかかったときの 1 回だけ表示されます(警戒モード中は一定間隔で繰り返し)。このほか、初回ログイン時の歓迎メッセージ(`/shigen`・`/shigennether`・`/okome`・`/minarai` の案内付き)、昇格時のタイトル表示があります。`/shigen` や `/shigennether` で移動したときには、「資源ワールドは毎月1日5:20にリセットされます(あと3日)」のように、リセットまでの残り時間も表示します。残りが1日を切ると「あと○時間○分」の表示になり、残りが少ないとき(初期値は 3 日未満)は赤色で目立たせます。
 
 ## データの保存
 

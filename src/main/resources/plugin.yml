@@ -7,13 +7,16 @@ description: 新規プレイヤーの見習い期間とスポーン地点の保�
 commands:
   minarai:
     description: 見習い期間の残り時間を確認します
-    usage: /minarai [reload|setgate [nether]]
+    usage: /minarai [reload|setgate [nether|okome]]
   shigen:
     description: 資源ゲートの前へ移動します
     usage: /shigen
   shigennether:
     description: 資源ネザーゲートの前へ移動します
     usage: /shigennether
+  okome:
+    description: お米の迷宮型施設の前へ移動します
+    usage: /okome
 
 permissions:
   minarai.bypass:
@@ -31,6 +34,9 @@ permissions:
   minarai.shigennether:
     description: /shigennether で資源ネザーゲートへ移動できます(false にした場合のみ使えなくなります)
     default: true
+  minarai.okome:
+    description: /okome でお米の迷宮型施設へ移動できます(false にした場合のみ使えなくなります)
+    default: true
   minarai.admin:
-    description: /minarai reload と /minarai setgate を実行できます
+    description: /minarai reload と /minarai setgate(nether・okome を含む)を実行できます
     default: op

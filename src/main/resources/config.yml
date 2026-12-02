@@ -39,6 +39,11 @@ resource-gate:
 # resource-gate と同じ形式で resource-nether-gate に保存されます。
 # 未設定の間は /shigennether で移動できません。
 
+# ----- お米の迷宮型施設(任意) -----
+# /okome の移動先です。施設の前に立って /minarai setgate okome を実行すると、
+# resource-gate と同じ形式で okome-gate に保存されます。
+# 未設定の間は /okome で移動できません。
+
 # ----- 資源ワールドのリセット -----
 # 毎月この日にリセットされることを案内します(0 で案内しない)。
 resource-reset:
@@ -238,6 +243,7 @@ messages:
   # <time> はリセット時刻、<remaining> は残り時間(1日以上なら「あと○日」、1日未満なら「あと○時間○分」)
   reset-notice: <yellow>資源ワールドは毎月<day>日<time>にリセットされます(<remaining>)</yellow>
   reset-notice-soon: <red><bold>資源ワールドは毎月<day>日<time>にリセットされます(<remaining>)</bold></red>
+  okome-guide: "<click:run_command:'/okome'><hover:show_text:'<gray>クリックで実行'><light_purple>▶ /okome お米の迷宮型施設に挑戦</light_purple></hover></click>"
   minarai-guide: <click:run_command:'/minarai'><hover:show_text:'<gray>クリックで実行'><aqua>▶
     /minarai で残り時間を確認</aqua></hover></click>
   
@@ -250,6 +256,11 @@ messages:
   shigennether-teleported: "<green>資源ネザーゲートへ移動しました</green>"
   shigennether-failed: "<red>資源ネザーゲートへ移動できませんでした。管理者に連絡してください</red>"
   setgate-nether-success: "<green>現在地を資源ネザーゲートの移動先に設定しました</green>"
+
+  # /okome
+  okome-teleported: "<green>お米の迷宮型施設へ移動しました</green><newline><green>アイテムは迷宮内のエンダーチェストにしまって挑戦してください</green><newline><green>詳しくは＞＞ </green><click:open_url:'https://wiki.gorogoro.space/?白米の塔~Hard~'><hover:show_text:'<gray>クリックで開く'><aqua><u>https://wiki.gorogoro.space/?白米の塔~Hard~</u></aqua></hover></click>"
+  okome-failed: "<red>お米の迷宮型施設へ移動できませんでした。管理者に連絡してください</red>"
+  setgate-okome-success: "<green>現在地をお米の迷宮型施設の移動先に設定しました</green>"
   
   # その他
   welcome: <green>ようこそ!</green><white>最初の<hours>時間は見習い期間で、他の人の建築や景観は壊せません。資源採取は必ず資源ワールドでお願いします</white>

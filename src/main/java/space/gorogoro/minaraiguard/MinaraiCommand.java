@@ -11,7 +11,7 @@ import org.bukkit.entity.Player;
 import java.util.List;
 import java.util.stream.Stream;
 
-/** /minarai [reload|setgate [nether]] */
+/** /minarai [reload|setgate [nether|okome]] */
 final class MinaraiCommand implements TabExecutor {
 
     private final MinaraiGuard plugin;
@@ -44,6 +44,8 @@ final class MinaraiCommand implements TabExecutor {
             }
             if (args.length > 1 && args[1].equalsIgnoreCase("nether")) {
                 setGate(sender, p.getLocation(), "resource-nether-gate", "setgate-nether-success");
+            } else if (args.length > 1 && args[1].equalsIgnoreCase("okome")) {
+                setGate(sender, p.getLocation(), "okome-gate", "setgate-okome-success");
             } else {
                 setGate(sender, p.getLocation(), "resource-gate", "setgate-success");
             }
@@ -86,7 +88,7 @@ final class MinaraiCommand implements TabExecutor {
         }
         if (args.length == 2 && args[0].equalsIgnoreCase("setgate")) {
             String input = args[1].toLowerCase();
-            return Stream.of("nether").filter(c -> c.startsWith(input)).toList();
+            return Stream.of("nether", "okome").filter(c -> c.startsWith(input)).toList();
         }
         return List.of();
     }

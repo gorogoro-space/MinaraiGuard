@@ -63,10 +63,19 @@ public final class MinaraiGuard extends JavaPlugin {
             cmd.setTabCompleter(executor);
         }
         PluginCommand shigen = getCommand("shigen");
-        if (shigen != null) shigen.setExecutor(new ShigenCommand(this, s -> s.resourceGate, Perms.SHIGEN, "shigen"));
+        if (shigen != null) {
+            shigen.setExecutor(new ShigenCommand(this, s -> s.resourceGate, Perms.SHIGEN, "shigen",
+                    "/minarai setgate", true));
+        }
         PluginCommand shigenNether = getCommand("shigennether");
         if (shigenNether != null) {
-            shigenNether.setExecutor(new ShigenCommand(this, s -> s.netherGate, Perms.SHIGEN_NETHER, "shigennether"));
+            shigenNether.setExecutor(new ShigenCommand(this, s -> s.netherGate, Perms.SHIGEN_NETHER, "shigennether",
+                    "/minarai setgate nether", true));
+        }
+        PluginCommand okome = getCommand("okome");
+        if (okome != null) {
+            okome.setExecutor(new ShigenCommand(this, s -> s.okomeGate, Perms.OKOME, "okome",
+                    "/minarai setgate okome", false));
         }
 
         for (Player p : getServer().getOnlinePlayers()) apprentices.refresh(p);

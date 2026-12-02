@@ -71,7 +71,7 @@
 - アクションバー: 制限にかかるたびに毎回
 - 見習いがスポーンに `member-blocks`(看板)を置こうとしたときは、専用のメッセージ(`spawn-member-apprentice`)を出す。チャット案内は /minarai のみ(/shigen は出さない)。壊そうとしたときは通常のスポーンのメッセージ
 - チャット案内(/shigen と /minarai のクリック可能な案内): ログイン中に初めて制限にかかったときの 1 回だけ
-- ネザーで制限にかかったときは、/shigen の代わりに /shigennether を案内する。ようこそメッセージと /minarai では /shigen・/shigennether・/minarai をすべて案内する
+- ネザーで制限にかかったときは、/shigen の代わりに /shigennether を案内する。ようこそメッセージでは /shigen・/shigennether・/okome・/minarai を、/minarai では /shigen・/shigennether を案内する
 - 警戒モード: 短時間に別々のブロックを壊そうとすると入り、チャット案内を 15 秒間隔で繰り返す。管理者通知は既定でオフ。**判定の仕組みは公開の告知に載せない**
 - 表示を増やしすぎない。プレイヤーが何もしていないときは何も表示しない
 
@@ -79,9 +79,11 @@
 - `/minarai`: 見習いの残り時間を表示
 - `/shigen`: 資源ゲート前へ移動。全員使える(権限で縛らない。`minarai.shigen` を明示的に false にした場合のみ拒否)。移動後に資源ワールドのリセット案内を表示
 - `/shigennether`: 資源ネザーゲート前へ移動。/shigen と同じ扱い(`minarai.shigennether`)。移動先 `resource-nether-gate` は任意設定で、未設定なら移動できない
-- /shigen・/shigennether で別のワールドへ移動するときは、乗客(頭に乗せた MOB・人など)を降ろしてから移動する。同じワールド内では降ろさない(乗客ごと移動できる)
+- `/okome`: お米の迷宮型施設の前へ移動。/shigen と同じ扱い(`minarai.okome`)。移動先 `okome-gate` は任意設定。移動後は 3 行で、アイテムをエンダーチェストにしまうことと wiki の「白米の塔」のページを案内する(URL はページの URL をそのまま表示し、Java 版ではクリックで開く)。資源ワールドのリセット案内は出さない
+- /shigen・/shigennether・/okome で別のワールドへ移動するときは、乗客(頭に乗せた MOB・人など)を降ろしてから移動する。同じワールド内では降ろさない(乗客ごと移動できる)
 - `/minarai setgate`: 現在地と向きを /shigen の移動先として保存(管理者)
 - `/minarai setgate nether`: 現在地と向きを /shigennether の移動先として保存(管理者)
+- `/minarai setgate okome`: 現在地と向きを /okome の移動先として保存(管理者)
 - `/minarai reload`: 設定の再読み込み(管理者)
 
 ### 資源ワールドのリセット案内
@@ -108,5 +110,5 @@
 - `SpawnListener.java`: スポーン保護
 - `PlacementListener.java`: 設置記録の更新
 - `SessionListener.java`: ログイン・ログアウト
-- `MinaraiCommand.java` / `ShigenCommand.java`: コマンド(ShigenCommand は /shigen と /shigennether で共用)
+- `MinaraiCommand.java` / `ShigenCommand.java`: コマンド(ShigenCommand は /shigen・/shigennether・/okome で共用)
 - `Perms.java`: 権限ノード

@@ -113,6 +113,7 @@ final class Messenger {
         chat(p, render("welcome", Placeholder.unparsed("hours", String.valueOf(plugin.settings().apprenticeHours))));
         line(p, render("shigen-guide"));
         line(p, render("shigennether-guide"));
+        line(p, render("okome-guide"));
         line(p, render("minarai-guide"));
     }
 

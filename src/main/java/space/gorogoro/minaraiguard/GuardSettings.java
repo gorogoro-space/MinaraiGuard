@@ -37,6 +37,7 @@ final class GuardSettings {
             "shigen-guide", "reset-notice", "reset-notice-soon", "minarai-guide",
             "shigen-teleported", "shigen-failed", "setgate-success",
             "shigennether-guide", "shigennether-teleported", "shigennether-failed", "setgate-nether-success",
+            "okome-guide", "okome-teleported", "okome-failed", "setgate-okome-success",
             "welcome", "promoted-title", "promoted-subtitle",
             "status-apprentice", "status-member", "admin-notify", "admin-notify-lava",
             "reload-success", "reload-failed", "no-permission", "player-only");
@@ -46,7 +47,7 @@ final class GuardSettings {
             EntityType.HOPPER_MINECART, EntityType.TNT_MINECART, EntityType.SPAWNER_MINECART,
             EntityType.COMMAND_BLOCK_MINECART);
 
-    /** /shigen・/shigennether の移動先。y が null なら地表に移動 */
+    /** /shigen・/shigennether・/okome の移動先。y が null なら地表に移動 */
     record Gate(String world, double x, Double y, double z, float yaw, float pitch) {
     }
 
@@ -58,6 +59,7 @@ final class GuardSettings {
     Zone spawn;
     Gate resourceGate;
     Gate netherGate; // null なら未設定
+    Gate okomeGate; // null なら未設定
     int resetDay; // 0 なら案内しない
     int resetWarnDays;
     LocalTime resetTime;
@@ -116,6 +118,8 @@ final class GuardSettings {
         s.resourceGate = gate(c, "resource-gate");
         // 資源ネザーゲートは任意。未設定の間は /shigennether で移動できない
         s.netherGate = c.contains("resource-nether-gate", true) ? gate(c, "resource-nether-gate") : null;
+        // お米の迷宮型施設も任意。未設定の間は /okome で移動できない
+        s.okomeGate = c.contains("okome-gate", true) ? gate(c, "okome-gate") : null;
         s.resetDay = Math.max(0, Math.min(31, c.getInt("resource-reset.day-of-month", 1)));
         s.resetWarnDays = Math.max(0, c.getInt("resource-reset.warn-days", 3));
         s.resetTime = parseTime(c.getString("resource-reset.time"), log);
