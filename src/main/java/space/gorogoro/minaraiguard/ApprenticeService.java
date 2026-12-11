@@ -71,7 +71,10 @@ final class ApprenticeService {
     String remainingText(Player p) {
         long ticks = plugin.settings().apprenticeTicks - played(p);
         if (ticks <= 0) return "まもなく";
-        long minutes = (ticks + 1199) / 1200; // 切り上げ
+        // PlayTimeRewards の /playtime に合わせて切り捨て、1 分未満は秒で表示する
+        long seconds = ticks / 20;
+        if (seconds < 60) return seconds + "秒";
+        long minutes = seconds / 60;
         if (minutes < 60) return minutes + "分";
         long h = minutes / 60;
         long m = minutes % 60;
@@ -82,7 +85,13 @@ final class ApprenticeService {
         return !p.hasPermission(Perms.EXEMPT) && played(p) < plugin.settings().apprenticeTicks;
     }
 
+    /**
+     * プレイ時間(単位は tick)。PlayTimeRewards があれば放置を除いた時間を使い、
+     * 無い・止まっているときはバニラの統計(放置を含む)を使う。
+     */
     private static long played(Player p) {
-        return p.getStatistic(Statistic.PLAY_ONE_MINUTE); // 単位は tick
+        long millis = PlayTimeHook.activeMillis(p.getUniqueId());
+        if (millis >= 0L) return millis / 50L;
+        return p.getStatistic(Statistic.PLAY_ONE_MINUTE);
     }
 }

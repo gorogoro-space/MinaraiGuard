@@ -58,7 +58,7 @@ resource-reset:
 
 # ----- 見習い -----
 apprentice:
-  # 見習い期間(プレイ時間、単位: 時間)
+  # 見習い期間(プレイ時間、単位: 時間。PlayTimeRewards があれば放置した時間を除く)
   hours: 5
   
   # 見習いのルールを適用するワールド(資源ワールドは入れないでください)
@@ -263,10 +263,12 @@ messages:
   setgate-okome-success: "<green>現在地をお米の迷宮型施設の移動先に設定しました</green>"
   
   # その他
-  welcome: <gold>ようこそ!最初の<hours>時間は見習期間で、他人の建築や景観は壊せません。<newline>資源採取は必ず資源ワールドでお願いします。</gold>
+  welcome: <gold>ようこそ!最初の<hover:show_text:'放置中は見習期間として計上されません'><hours>時間</hover>は見習期間で、他人の建築や景観は壊せません。<newline>資源採取は必ず資源ワールドでお願いします。</gold>
+  # 統合版だけ、welcome のあとに改行して付け足す(統合版はホバーを表示できないため)。空にすると付け足さない
+  welcome-bedrock: <red><bold>※放置中は、見習期間の時間が進みません。</bold></red>
   promoted-title: <gold>見習い期間が終了しました!</gold>
   promoted-subtitle: <white>これからは自由に建築・採掘できます</white>
-  status-apprentice: <white>見習い期間中です。昇格まであと<green><remaining></green></white>
+  status-apprentice: <white>見習い期間中です。昇格まであと<green><remaining></green><red><bold>(放置時間は除く)</bold></red></white>
   status-member: <white>あなたは見習いではありません</white>
   admin-notify: <yellow><player> さんが見習い期間中にブロックの破壊を繰り返し試みています</yellow><gray>(<world>
     <x>, <y>, <z>)</gray>

@@ -110,7 +110,13 @@ final class Messenger {
     }
 
     void welcome(Player p) {
-        chat(p, render("welcome", Placeholder.unparsed("hours", String.valueOf(plugin.settings().apprenticeHours))));
+        Component welcome = render("welcome", Placeholder.unparsed("hours", String.valueOf(plugin.settings().apprenticeHours)));
+        // 統合版はホバーを表示できないため、放置時間の扱いを改行して付け足す
+        Component note = render("welcome-bedrock");
+        if (welcome != null && note != null && BedrockSupport.isBedrock(p)) {
+            welcome = welcome.append(Component.newline()).append(note);
+        }
+        chat(p, welcome);
         line(p, render("shigen-guide"));
         line(p, render("shigennether-guide"));
         line(p, render("okome-guide"));

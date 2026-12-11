@@ -38,7 +38,7 @@ final class GuardSettings {
             "shigen-teleported", "shigen-failed", "setgate-success",
             "shigennether-guide", "shigennether-teleported", "shigennether-failed", "setgate-nether-success",
             "okome-guide", "okome-teleported", "okome-failed", "setgate-okome-success",
-            "welcome", "promoted-title", "promoted-subtitle",
+            "welcome", "welcome-bedrock", "promoted-title", "promoted-subtitle",
             "status-apprentice", "status-member", "admin-notify", "admin-notify-lava",
             "reload-success", "reload-failed", "no-permission", "player-only");
 

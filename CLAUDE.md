@@ -48,7 +48,7 @@
 ## 機能仕様
 
 ### 見習い
-- プレイ時間(`Statistic.PLAY_ONE_MINUTE`、既存プレイヤーの過去分も含む)が 5 時間未満のプレイヤー。`minarai.exempt` を持つ人は対象外(OP は既定で対象外)
+- プレイ時間が 5 時間未満のプレイヤー。プレイ時間は PlayTimeRewards(softdepend)の放置を除いた合計を、Bukkit のサービス(`ToLongFunction<UUID>`、登録者が PlayTimeRewards のものだけ)で取得する。最後に操作した時刻までの値なので、昇格後に離席の判定で引かれて見習いに戻ることはない。PlayTimeRewards が無い・止まっているときは `Statistic.PLAY_ONE_MINUTE`(放置を含む)。`minarai.exempt` を持つ人は対象外(OP は既定で対象外)
 - 対象ワールドは `apprentice.worlds`(メインワールドとメインのネザー `world_nether`。資源ワールドは入れない)
 - スポーン外で壊せるもの: 自分が置いたブロック、自分の苗木から育った木、`terrain-blocks`(砂・砂利など。土・草・石は含まない)
 - 壊せないもの: 他人の建築、`resource-blocks`(原木・葉・花・鉱石・土・草・石など。スポーン近くや各所に景観保護用の林がある)
@@ -74,6 +74,8 @@
 - チャット案内(/shigen と /minarai のクリック可能な案内): ログイン中に初めて制限にかかったときの 1 回だけ
 - ようこそメッセージ: 見習い期間中はログインのたびに表示する(初めて参加したかどうかは見ない。OP など見習いではない人には出さない)
 - ネザーで制限にかかったときは、/shigen の代わりに /shigennether を案内する。ようこそメッセージでは /shigen・/shigennether・/okome・/minarai を、/minarai では /shigen・/shigennether を案内する
+- 残り時間は /playtime に合わせて切り捨てる。1 分未満は「○秒」、0 以下(昇格の判定待ち)は「まもなく」。/minarai では「(放置時間は除く)」を赤の太字で表示する
+- ようこそメッセージ: Java 版は「○時間」にホバーで「放置中は見習期間として計上されません」を表示する。統合版はホバーを表示できないため、`welcome-bedrock`(「※放置中は、見習期間の時間が進みません。」赤の太字)を改行して付け足す
 - 警戒モード: 短時間に別々のブロックを壊そうとすると入り、チャット案内を 15 秒間隔で繰り返す。管理者通知は既定でオフ。**判定の仕組みは公開の告知に載せない**
 - 表示を増やしすぎない。プレイヤーが何もしていないときは何も表示しない
 
@@ -115,3 +117,4 @@
 - `MinaraiCommand.java` / `ShigenCommand.java`: コマンド(ShigenCommand は /shigen・/shigennether・/okome で共用)
 - `Perms.java`: 権限ノード
 - `BedrockSupport.java`: 統合版かどうかの判定(`FloodgateHook.java`・`GeyserHook.java` で各 API を呼ぶ)
+- `PlayTimeHook.java`: PlayTimeRewards から放置を除いたプレイ時間を取得
