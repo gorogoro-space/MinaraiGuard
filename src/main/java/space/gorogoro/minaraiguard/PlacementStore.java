@@ -50,8 +50,8 @@ final class PlacementStore {
     private record DeleteOwner(UUID owner) implements Op {
     }
 
-    /** /minarai test on|off(見習いとして扱うテスト中の人) */
-    private record SetTester(UUID id, boolean on) implements Op {
+    /** /minarai test on|off(見習いとして扱うテスト中の人)。base は test on の時点のプレイ時間(tick)、null は解除 */
+    private record SetTester(UUID id, Long base) implements Op {
     }
 
     /** オンラインの見習い1人分の記録(メインスレッド専用) */
@@ -86,8 +86,11 @@ final class PlacementStore {
     private final ScheduledExecutorService executor;
     private final ConcurrentLinkedQueue<Op> queue = new ConcurrentLinkedQueue<>();
     private final Map<UUID, OwnerData> owners = new HashMap<>();
-    /** /minarai test on で見習いとして扱っている人(メインスレッド専用。起動時に DB から読み込む) */
-    private final Set<UUID> testers = new HashSet<>();
+    /**
+     * /minarai test on で見習いとして扱っている人と、test on の時点のプレイ時間(tick)。
+     * メインスレッド専用。起動時に DB から読み込む。値が null の人は 1.5.0 で test on した人(時点が不明)
+     */
+    private final Map<UUID, Long> testers = new HashMap<>();
 
     // 以下は DB スレッドからのみ使う
     private Connection conn;
@@ -113,11 +116,11 @@ final class PlacementStore {
     /** 起動時に一度だけ呼ぶ。失敗したら例外 */
     void open() throws Exception {
         // 接続と同時に、テスト中の人(数人程度)を読み込む
-        Set<UUID> loaded = executor.submit(() -> {
+        Map<UUID, Long> loaded = executor.submit(() -> {
             openConnection();
             return selectTesters();
         }).get(10, TimeUnit.SECONDS);
-        testers.addAll(loaded);
+        testers.putAll(loaded);
         executor.scheduleWithFixedDelay(this::flushSafely, 1, 1, TimeUnit.SECONDS);
     }
 
@@ -198,14 +201,24 @@ final class PlacementStore {
 
     /** /minarai test on で見習いとして扱っている人か */
     boolean isTester(UUID id) {
-        return testers.contains(id);
+        return testers.containsKey(id);
     }
 
-    /** /minarai test on|off。解除するまで、再起動しても続く */
-    void setTester(UUID id, boolean on) {
-        if (on) testers.add(id);
-        else testers.remove(id);
-        queue.add(new SetTester(id, on));
+    /** test on の時点のプレイ時間(tick)。テスト中でない・時点が不明なときは null */
+    Long testerBase(UUID id) {
+        return testers.get(id);
+    }
+
+    /** /minarai test on(base は今のプレイ時間)。解除するか昇格するまで、再起動しても続く */
+    void startTester(UUID id, long base) {
+        testers.put(id, base);
+        queue.add(new SetTester(id, base));
+    }
+
+    /** /minarai test off、またはテスト中の昇格 */
+    void endTester(UUID id) {
+        testers.remove(id);
+        queue.add(new SetTester(id, null));
     }
 
     /** 見習いがブロックを置いた */
@@ -302,9 +315,17 @@ final class PlacementStore {
                     + "world TEXT NOT NULL, x INTEGER NOT NULL, y INTEGER NOT NULL, z INTEGER NOT NULL, "
                     + "owner TEXT NOT NULL, PRIMARY KEY (world, x, y, z)) WITHOUT ROWID");
             st.execute("CREATE INDEX IF NOT EXISTS idx_placements_owner ON placements (owner)");
-            st.execute("CREATE TABLE IF NOT EXISTS testers (id TEXT NOT NULL PRIMARY KEY) WITHOUT ROWID");
+            st.execute("CREATE TABLE IF NOT EXISTS testers (id TEXT NOT NULL PRIMARY KEY, base INTEGER) WITHOUT ROWID");
+            // 1.5.0 で作った表には base が無いので追加する(既存の行は null = 時点が不明)
+            boolean hasBase = false;
+            try (ResultSet rs = st.executeQuery("PRAGMA table_info(testers)")) {
+                while (rs.next()) {
+                    if ("base".equals(rs.getString("name"))) hasBase = true;
+                }
+            }
+            if (!hasBase) st.execute("ALTER TABLE testers ADD COLUMN base INTEGER");
         }
-        insertTesterStmt = conn.prepareStatement("INSERT OR IGNORE INTO testers (id) VALUES (?)");
+        insertTesterStmt = conn.prepareStatement("INSERT OR REPLACE INTO testers (id, base) VALUES (?, ?)");
         deleteTesterStmt = conn.prepareStatement("DELETE FROM testers WHERE id = ?");
         upsertStmt = conn.prepareStatement(
                 "INSERT OR REPLACE INTO placements (world, x, y, z, owner) VALUES (?, ?, ?, ?, ?)");
@@ -317,12 +338,15 @@ final class PlacementStore {
     }
 
     /** DB スレッド専用。テスト中の人の一覧 */
-    private Set<UUID> selectTesters() throws SQLException {
-        Set<UUID> result = new HashSet<>();
-        try (Statement st = conn.createStatement(); ResultSet rs = st.executeQuery("SELECT id FROM testers")) {
+    private Map<UUID, Long> selectTesters() throws SQLException {
+        Map<UUID, Long> result = new HashMap<>();
+        try (Statement st = conn.createStatement(); ResultSet rs = st.executeQuery("SELECT id, base FROM testers")) {
             while (rs.next()) {
                 try {
-                    result.add(UUID.fromString(rs.getString(1)));
+                    // wasNull() は直前に読んだ列を見るので、base を読んだ直後に確かめる
+                    long base = rs.getLong(2);
+                    Long value = rs.wasNull() ? null : base;
+                    result.put(UUID.fromString(rs.getString(1)), value);
                 } catch (IllegalArgumentException e) {
                     log.warning("testers の不正な値を無視しました: " + rs.getString(1));
                 }
@@ -377,9 +401,14 @@ final class PlacementStore {
                         deleteOwnerStmt.executeUpdate();
                     }
                     case SetTester t -> {
-                        PreparedStatement ps = t.on() ? insertTesterStmt : deleteTesterStmt;
-                        ps.setString(1, t.id().toString());
-                        ps.executeUpdate();
+                        if (t.base() != null) {
+                            insertTesterStmt.setString(1, t.id().toString());
+                            insertTesterStmt.setLong(2, t.base());
+                            insertTesterStmt.executeUpdate();
+                        } else {
+                            deleteTesterStmt.setString(1, t.id().toString());
+                            deleteTesterStmt.executeUpdate();
+                        }
                     }
                 }
             }

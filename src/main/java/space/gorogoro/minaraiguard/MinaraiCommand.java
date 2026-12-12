@@ -60,14 +60,12 @@ final class MinaraiCommand implements TabExecutor {
                 m.chat(sender, m.render("player-only"));
                 return true;
             }
-            // 自分を見習いとして扱う(解除するまで続く)。exempt・bypass より優先する
+            // 自分を見習いとして扱う(test-minutes 分プレイするか、解除するまで続く)。exempt・bypass より優先する
             if (args.length > 1 && args[1].equalsIgnoreCase("on")) {
-                plugin.placements().setTester(p.getUniqueId(), true);
-                plugin.apprentices().refresh(p);
-                m.chat(p, m.render("test-on"));
+                plugin.apprentices().startTest(p);
+                m.chat(p, m.render("test-on", Placeholder.unparsed("minutes", String.valueOf(plugin.settings().testMinutes))));
             } else if (args.length > 1 && args[1].equalsIgnoreCase("off")) {
-                plugin.placements().setTester(p.getUniqueId(), false);
-                plugin.apprentices().refresh(p);
+                plugin.apprentices().endTest(p);
                 m.chat(p, m.render("test-off"));
             } else {
                 m.chat(p, m.render("test-usage"));

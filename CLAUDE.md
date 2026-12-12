@@ -89,7 +89,7 @@
 - `/minarai setgate nether`: 現在地と向きを /shigennether の移動先として保存(管理者)
 - `/minarai setgate okome`: 現在地と向きを /okome の移動先として保存(管理者)
 - `/minarai reload`: 設定の再読み込み(管理者)
-- `/minarai test on|off`: 自分を見習いとして扱う / 解除する(管理者、動作の確認用)。解除するまで続く(placements.db の `testers` 表)。テスト中は `minarai.exempt` を持っていても見習いとして扱い、`minarai.bypass` を持っていてもスポーン保護を受ける(`ApprenticeService.bypassesSpawn`)。昇格チェックでは昇格しない。解除時は通常の判定に戻り、テスト中の設置記録は消える
+- `/minarai test on|off`: 自分を見習いとして扱う / 解除する(管理者、動作の確認用)。`test on` の時点のプレイ時間を placements.db の `testers` 表に保存し、そこから `apprentice.test-minutes` 分プレイすると、本物と同じくタイトルと効果音で昇格してテストを終える(再起動しても続く)。表示は本物の見習いとまったく同じにし、テスト中の旨は `test on` / `test off` の実行時だけ表示する。テスト中は `minarai.exempt` を持っていても見習いとして扱い、`minarai.bypass` を持っていてもスポーン保護を受ける(`ApprenticeService.bypassesSpawn`)。解除時は通常の判定に戻り、テスト中の設置記録は消える。1.5.0 で `test on` した人(時点が不明)は、最初の判定から数える
 
 ### 資源ワールドのリセット案内
 - 毎月 1 日 5:20(Asia/Tokyo)にリセット
@@ -100,6 +100,7 @@
 - `config.getString(path, "")` のように既定値を渡すと、jar 内 config.yml の既定値が参照されない。既定値なしで取得して null を判定すること
 - plugin.yml で `default: true` にした権限でも、登録されないと Bukkit は「OP のみ」として扱う。全員向けの機能を権限で縛らない
 - IntelliJ の「アーティファクトのビルド」はクラスファイルが入らないことがある。必ず Gradle でビルドする
+- `ResultSet.wasNull()` は直前に読んだ列を見る。null を判定したい列を読んだ直後に呼ぶ(ほかの列を先に読むと誤って判定される)
 - config.yml の値に「: 」(コロン+スペース)を含めるときは、値全体を `"…"` で囲む。囲まないと YAML の区切りとして読まれ、jar の中の config.yml 全体が読めず、既定値がすべて使われなくなる
 - Paper は乗客がいるプレイヤーを別のワールドへテレポートさせない(`CraftPlayer.teleport0` が false を返す。`PlayerTeleportEvent` より前の判定なのでイベントでは回避できない)。以前は乗り物から降りるだけで乗客を降ろさずに `teleportAsync` していたため、乗客がいる人の別ワールドへの /shigen が `-failed` になっていた。今は別のワールドのときだけ、先に `getChunkAtAsync` で移動先のチャンクを読み込み、メインスレッドの同じ tick で `eject()` → 同期の `teleport()` を行う。`teleportAsync` はチャンクの読み込み中に間が空き、その間にほかのプラグインが見た目の乗客を乗せ直す(1 秒ごとのタスクなど)とまた失敗するため
 

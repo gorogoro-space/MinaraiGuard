@@ -67,7 +67,7 @@
 
 `minarai.bypass` を持つプレイヤー(初期設定では OP)は、スポーン保護を受けません。`minarai.exempt` を持つプレイヤー(初期設定では OP)は、プレイ時間にかかわらず見習いとして扱われません。
 
-`minarai.admin` を持つプレイヤーは、`/minarai test on` で自分を見習いとして扱い、見習いの制限やスポーン保護を試せます(`minarai.exempt`・`minarai.bypass` より優先されます)。`/minarai test off` で解除するまで、再起動しても続きます。
+`minarai.admin` を持つプレイヤーは、`/minarai test on` で自分を見習いとして扱い、見習いの制限やスポーン保護を試せます(`minarai.exempt`・`minarai.bypass` より優先されます)。`apprentice.test-minutes`(初期値 1 分)プレイすると、本物の見習いと同じく昇格して終わります。途中で解除するときは `/minarai test off` を実行します。再起動しても続きます。
 
 ## 動作環境
 
@@ -154,6 +154,7 @@ gradle build
 | `resource-reset.time-zone` | 時刻の基準となるタイムゾーン(例: `Asia/Tokyo`)。空欄ならサーバーの設定 |
 | `resource-reset.warn-days` | リセットまでの残りがこの日数を切ると、案内を目立つ色で表示する |
 | `apprentice.hours` | 見習い期間(プレイ時間、単位は時間。PlayTimeRewards があれば放置した時間を除く) |
+| `apprentice.test-minutes` | `/minarai test on` から昇格するまでのプレイ時間(単位は分。数え方は `apprentice.hours` と同じ) |
 | `apprentice.worlds` | 見習いのルールを適用するワールド。資源ワールドは入れません |
 | `apprentice.terrain-blocks` | 見習いでも掘れる地形ブロック |
 | `apprentice.resource-blocks` | `/shigen` を案内する景観・資源ブロック |

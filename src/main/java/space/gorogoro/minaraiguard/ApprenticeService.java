@@ -40,7 +40,21 @@ final class ApprenticeService {
             // 見習いではない人の記録は不要なので削除(残っていなければ何もしない)
             apprentices.remove(id);
             plugin.placements().deleteOwner(id);
+            // テストの時間を満たしていれば、テストも終える
+            if (isTester(p)) plugin.placements().endTester(id);
         }
+    }
+
+    /** /minarai test on。今のプレイ時間から数え直し、test-minutes 分プレイすると昇格する */
+    void startTest(Player p) {
+        plugin.placements().startTester(p.getUniqueId(), played(p));
+        refresh(p);
+    }
+
+    /** /minarai test off */
+    void endTest(Player p) {
+        plugin.placements().endTester(p.getUniqueId());
+        refresh(p);
     }
 
     void refreshAll() {
@@ -64,12 +78,17 @@ final class ApprenticeService {
             if (qualifies(p)) continue;
             apprentices.remove(id);
             plugin.placements().deleteOwner(id);
-            if (!p.hasPermission(Perms.EXEMPT)) plugin.messenger().promoted(p);
+            // テスト中の人は本物と同じく通知し、テストを終える(exempt を持っていても通知する)
+            boolean tester = isTester(p);
+            if (tester) plugin.placements().endTester(id);
+            if (tester || !p.hasPermission(Perms.EXEMPT)) plugin.messenger().promoted(p);
         }
     }
 
     String remainingText(Player p) {
-        long ticks = plugin.settings().apprenticeTicks - played(p);
+        long ticks = isTester(p)
+                ? plugin.settings().testTicks - testPlayed(p)
+                : plugin.settings().apprenticeTicks - played(p);
         if (ticks <= 0) return "まもなく";
         // PlayTimeRewards の /playtime に合わせて切り捨て、1 分未満は秒で表示する
         long seconds = ticks / 20;
@@ -92,8 +111,21 @@ final class ApprenticeService {
     }
 
     private boolean qualifies(Player p) {
-        if (isTester(p)) return true;
+        if (isTester(p)) return testPlayed(p) < plugin.settings().testTicks;
         return !p.hasPermission(Perms.EXEMPT) && played(p) < plugin.settings().apprenticeTicks;
+    }
+
+    /** テスト中の人の、test on からのプレイ時間(tick) */
+    private long testPlayed(Player p) {
+        UUID id = p.getUniqueId();
+        long now = played(p);
+        Long base = plugin.placements().testerBase(id);
+        if (base == null) {
+            // 1.5.0 で test on した人は時点が不明なので、ここから数え始める
+            plugin.placements().startTester(id, now);
+            return 0L;
+        }
+        return Math.max(0L, now - base);
     }
 
     /**

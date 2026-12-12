@@ -60,6 +60,8 @@ resource-reset:
 apprentice:
   # 見習い期間(プレイ時間、単位: 時間。PlayTimeRewards があれば放置した時間を除く)
   hours: 5
+  # /minarai test on から昇格するまでのプレイ時間(単位: 分。数え方は hours と同じ)
+  test-minutes: 1
   
   # 見習いのルールを適用するワールド(資源ワールドは入れないでください)
   worlds:
@@ -270,9 +272,8 @@ messages:
   promoted-subtitle: <white>これからは自由に建築・採掘できます</white>
   status-apprentice: <white>見習い期間中です。昇格まであと<green><remaining></green><red><bold>(放置時間は除く)</bold></red></white>
   status-member: <white>あなたは見習いではありません</white>
-  # /minarai test(管理者が自分を見習いとして扱って動作を試す)
-  status-test: <white>テスト中です(解除は /minarai test off)</white>
-  test-on: <green>テストを開始しました。解除するまで見習いとして扱います(スポーン保護も受けます)</green>
+  # /minarai test(管理者が自分を見習いとして扱って動作を試す)。<minutes> は test-minutes
+  test-on: <green>テストを開始しました。<minutes>分プレイすると昇格します(スポーン保護も受けます。途中で解除するときは /minarai test off)</green>
   test-off: <green>テストを終了しました</green>
   test-usage: "<red>使い方: /minarai test on または /minarai test off</red>"
   admin-notify: <yellow><player> さんが見習い期間中にブロックの破壊を繰り返し試みています</yellow><gray>(<world>

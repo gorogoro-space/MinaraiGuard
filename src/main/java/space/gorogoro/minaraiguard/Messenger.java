@@ -124,9 +124,7 @@ final class Messenger {
     }
 
     void status(Player p) {
-        if (plugin.apprentices().isTester(p)) {
-            chat(p, render("status-test"));
-        } else if (plugin.apprentices().isApprentice(p)) {
+        if (plugin.apprentices().isApprentice(p)) {
             chat(p, render("status-apprentice", Placeholder.unparsed("remaining", plugin.apprentices().remainingText(p))));
         } else {
             chat(p, render("status-member"));

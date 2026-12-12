@@ -39,7 +39,7 @@ final class GuardSettings {
             "shigennether-guide", "shigennether-teleported", "shigennether-failed", "setgate-nether-success",
             "okome-guide", "okome-teleported", "okome-failed", "setgate-okome-success",
             "welcome", "welcome-bedrock", "promoted-title", "promoted-subtitle",
-            "status-apprentice", "status-member", "status-test", "test-on", "test-off", "test-usage",
+            "status-apprentice", "status-member", "test-on", "test-off", "test-usage",
             "admin-notify", "admin-notify-lava",
             "reload-success", "reload-failed", "no-permission", "player-only");
 
@@ -69,6 +69,8 @@ final class GuardSettings {
     // 見習い
     int apprenticeHours;
     long apprenticeTicks;
+    int testMinutes;
+    long testTicks;
     Set<String> apprenticeWorlds;
     BlockLists defaultBlocks;
     Map<String, BlockLists> worldBlocks; // world-blocks で個別に指定したワールド
@@ -128,6 +130,9 @@ final class GuardSettings {
 
         s.apprenticeHours = Math.max(0, c.getInt("apprentice.hours", 5));
         s.apprenticeTicks = s.apprenticeHours * 72_000L; // 1時間 = 72000tick
+        // /minarai test で昇格するまでのプレイ時間(分)。既定値を引数で渡さず、jar 内 config.yml の既定値を使う
+        s.testMinutes = Math.max(1, c.getInt("apprentice.test-minutes"));
+        s.testTicks = s.testMinutes * 1_200L; // 1分 = 1200tick
         s.apprenticeWorlds = new HashSet<>(c.getStringList("apprentice.worlds"));
         s.defaultBlocks = blockLists(c, "apprentice", log);
         s.worldBlocks = new HashMap<>();
