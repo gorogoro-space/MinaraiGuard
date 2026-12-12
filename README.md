@@ -67,6 +67,8 @@
 
 `minarai.bypass` を持つプレイヤー(初期設定では OP)は、スポーン保護を受けません。`minarai.exempt` を持つプレイヤー(初期設定では OP)は、プレイ時間にかかわらず見習いとして扱われません。
 
+`minarai.admin` を持つプレイヤーは、`/minarai test on` で自分を見習いとして扱い、見習いの制限やスポーン保護を試せます(`minarai.exempt`・`minarai.bypass` より優先されます)。`/minarai test off` で解除するまで、再起動しても続きます。
+
 ## 動作環境
 
 Paper 1.21.11 と Java 21 で動作するように作られています。
@@ -121,6 +123,7 @@ gradle build
 | `/minarai setgate nether` | 現在地と向きを `/shigennether` の移動先に設定 | `minarai.admin` |
 | `/minarai setgate okome` | 現在地と向きを `/okome` の移動先に設定 | `minarai.admin` |
 | `/minarai reload` | 設定を再読み込み | `minarai.admin` |
+| `/minarai test on` / `off` | 自分を見習いとして扱う / 解除する(動作の確認用) | `minarai.admin` |
 
 別のワールドにあるゲートへ移動するときは、頭に乗せている MOB やプレイヤーを降ろしてから移動します(乗客がいると別のワールドへテレポートできないため)。
 
@@ -134,7 +137,7 @@ gradle build
 | `minarai.shigen` | `/shigen` で資源ゲートへ移動できる(権限管理プラグインで false にした場合のみ使えなくなる) | 全員 |
 | `minarai.shigennether` | `/shigennether` で資源ネザーゲートへ移動できる(権限管理プラグインで false にした場合のみ使えなくなる) | 全員 |
 | `minarai.okome` | `/okome` でお米の迷宮型施設へ移動できる(権限管理プラグインで false にした場合のみ使えなくなる) | 全員 |
-| `minarai.admin` | `/minarai reload` と `/minarai setgate`(`nether`・`okome` を含む)を実行できる | OP |
+| `minarai.admin` | `/minarai reload`、`/minarai setgate`(`nether`・`okome` を含む)、`/minarai test` を実行できる | OP |
 
 ## 設定
 
@@ -180,7 +183,7 @@ gradle build
 
 ## データの保存
 
-見習いが置いたブロックの記録は `plugins/MinaraiGuard/placements.db`(SQLite)に保存されます。プラグインフォルダ以外には何も書き込みません。SQLite のドライバは Paper に同梱されているため、追加のライブラリは不要です。
+見習いが置いたブロックの記録と、`/minarai test` でテスト中の人は、`plugins/MinaraiGuard/placements.db`(SQLite)に保存されます。プラグインフォルダ以外には何も書き込みません。SQLite のドライバは Paper に同梱されているため、追加のライブラリは不要です。
 
 データベースの読み書きはすべて別スレッドで行い、書き込みは 1 秒ごとにまとめて反映するので、TPS への影響はほとんどありません。見習いが昇格すると、その人の記録は削除されます。記録はプラグイン導入後に見習いが置いたブロックだけが対象です。
 

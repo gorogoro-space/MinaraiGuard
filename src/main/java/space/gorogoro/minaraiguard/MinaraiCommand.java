@@ -11,7 +11,7 @@ import org.bukkit.entity.Player;
 import java.util.List;
 import java.util.stream.Stream;
 
-/** /minarai [reload|setgate [nether|okome]] */
+/** /minarai [reload|setgate [nether|okome]|test on|off] */
 final class MinaraiCommand implements TabExecutor {
 
     private final MinaraiGuard plugin;
@@ -51,6 +51,29 @@ final class MinaraiCommand implements TabExecutor {
             }
             return true;
         }
+        if (args.length > 0 && args[0].equalsIgnoreCase("test")) {
+            if (!sender.hasPermission(Perms.ADMIN)) {
+                m.chat(sender, m.render("no-permission"));
+                return true;
+            }
+            if (!(sender instanceof Player p)) {
+                m.chat(sender, m.render("player-only"));
+                return true;
+            }
+            // 自分を見習いとして扱う(解除するまで続く)。exempt・bypass より優先する
+            if (args.length > 1 && args[1].equalsIgnoreCase("on")) {
+                plugin.placements().setTester(p.getUniqueId(), true);
+                plugin.apprentices().refresh(p);
+                m.chat(p, m.render("test-on"));
+            } else if (args.length > 1 && args[1].equalsIgnoreCase("off")) {
+                plugin.placements().setTester(p.getUniqueId(), false);
+                plugin.apprentices().refresh(p);
+                m.chat(p, m.render("test-off"));
+            } else {
+                m.chat(p, m.render("test-usage"));
+            }
+            return true;
+        }
         if (!(sender instanceof Player p)) {
             m.chat(sender, m.render("player-only"));
             return true;
@@ -84,11 +107,15 @@ final class MinaraiCommand implements TabExecutor {
         if (!sender.hasPermission(Perms.ADMIN)) return List.of();
         if (args.length == 1) {
             String input = args[0].toLowerCase();
-            return Stream.of("reload", "setgate").filter(c -> c.startsWith(input)).toList();
+            return Stream.of("reload", "setgate", "test").filter(c -> c.startsWith(input)).toList();
         }
         if (args.length == 2 && args[0].equalsIgnoreCase("setgate")) {
             String input = args[1].toLowerCase();
             return Stream.of("nether", "okome").filter(c -> c.startsWith(input)).toList();
+        }
+        if (args.length == 2 && args[0].equalsIgnoreCase("test")) {
+            String input = args[1].toLowerCase();
+            return Stream.of("on", "off").filter(c -> c.startsWith(input)).toList();
         }
         return List.of();
     }

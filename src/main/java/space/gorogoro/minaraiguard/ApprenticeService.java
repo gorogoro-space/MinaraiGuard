@@ -81,7 +81,18 @@ final class ApprenticeService {
         return m == 0 ? h + "時間" : h + "時間" + m + "分";
     }
 
+    /** /minarai test on で見習いとして扱っている人か(exempt・bypass より優先する) */
+    boolean isTester(Player p) {
+        return plugin.placements().isTester(p.getUniqueId());
+    }
+
+    /** スポーン保護を受けない人か。テスト中は bypass を持っていても保護を受ける */
+    boolean bypassesSpawn(Player p) {
+        return p.hasPermission(Perms.BYPASS) && !isTester(p);
+    }
+
     private boolean qualifies(Player p) {
+        if (isTester(p)) return true;
         return !p.hasPermission(Perms.EXEMPT) && played(p) < plugin.settings().apprenticeTicks;
     }
 

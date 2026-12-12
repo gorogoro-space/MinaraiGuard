@@ -38,7 +38,7 @@ import java.util.logging.Logger;
 final class PlacementStore {
 
     // ---- 書き込みキューの操作 ----
-    private sealed interface Op permits Upsert, Delete, DeleteOwner {
+    private sealed interface Op permits Upsert, Delete, DeleteOwner, SetTester {
     }
 
     private record Upsert(String world, int x, int y, int z, UUID owner) implements Op {
@@ -48,6 +48,10 @@ final class PlacementStore {
     }
 
     private record DeleteOwner(UUID owner) implements Op {
+    }
+
+    /** /minarai test on|off(見習いとして扱うテスト中の人) */
+    private record SetTester(UUID id, boolean on) implements Op {
     }
 
     /** オンラインの見習い1人分の記録(メインスレッド専用) */
@@ -82,6 +86,8 @@ final class PlacementStore {
     private final ScheduledExecutorService executor;
     private final ConcurrentLinkedQueue<Op> queue = new ConcurrentLinkedQueue<>();
     private final Map<UUID, OwnerData> owners = new HashMap<>();
+    /** /minarai test on で見習いとして扱っている人(メインスレッド専用。起動時に DB から読み込む) */
+    private final Set<UUID> testers = new HashSet<>();
 
     // 以下は DB スレッドからのみ使う
     private Connection conn;
@@ -90,6 +96,8 @@ final class PlacementStore {
     private PreparedStatement deleteOwnerStmt;
     private PreparedStatement selectOwnerBlocksStmt;
     private PreparedStatement selectOwnerAtStmt;
+    private PreparedStatement insertTesterStmt;
+    private PreparedStatement deleteTesterStmt;
 
     PlacementStore(MinaraiGuard plugin) {
         this.plugin = plugin;
@@ -104,10 +112,12 @@ final class PlacementStore {
 
     /** 起動時に一度だけ呼ぶ。失敗したら例外 */
     void open() throws Exception {
-        executor.submit(() -> {
+        // 接続と同時に、テスト中の人(数人程度)を読み込む
+        Set<UUID> loaded = executor.submit(() -> {
             openConnection();
-            return null;
+            return selectTesters();
         }).get(10, TimeUnit.SECONDS);
+        testers.addAll(loaded);
         executor.scheduleWithFixedDelay(this::flushSafely, 1, 1, TimeUnit.SECONDS);
     }
 
@@ -130,6 +140,7 @@ final class PlacementStore {
             Thread.currentThread().interrupt();
         }
         owners.clear();
+        testers.clear();
     }
 
     // ================================================================
@@ -183,6 +194,18 @@ final class PlacementStore {
     void deleteOwner(UUID id) {
         owners.remove(id);
         queue.add(new DeleteOwner(id));
+    }
+
+    /** /minarai test on で見習いとして扱っている人か */
+    boolean isTester(UUID id) {
+        return testers.contains(id);
+    }
+
+    /** /minarai test on|off。解除するまで、再起動しても続く */
+    void setTester(UUID id, boolean on) {
+        if (on) testers.add(id);
+        else testers.remove(id);
+        queue.add(new SetTester(id, on));
     }
 
     /** 見習いがブロックを置いた */
@@ -279,7 +302,10 @@ final class PlacementStore {
                     + "world TEXT NOT NULL, x INTEGER NOT NULL, y INTEGER NOT NULL, z INTEGER NOT NULL, "
                     + "owner TEXT NOT NULL, PRIMARY KEY (world, x, y, z)) WITHOUT ROWID");
             st.execute("CREATE INDEX IF NOT EXISTS idx_placements_owner ON placements (owner)");
+            st.execute("CREATE TABLE IF NOT EXISTS testers (id TEXT NOT NULL PRIMARY KEY) WITHOUT ROWID");
         }
+        insertTesterStmt = conn.prepareStatement("INSERT OR IGNORE INTO testers (id) VALUES (?)");
+        deleteTesterStmt = conn.prepareStatement("DELETE FROM testers WHERE id = ?");
         upsertStmt = conn.prepareStatement(
                 "INSERT OR REPLACE INTO placements (world, x, y, z, owner) VALUES (?, ?, ?, ?, ?)");
         deleteStmt = conn.prepareStatement(
@@ -288,6 +314,21 @@ final class PlacementStore {
         selectOwnerBlocksStmt = conn.prepareStatement("SELECT world, x, y, z FROM placements WHERE owner = ?");
         selectOwnerAtStmt = conn.prepareStatement(
                 "SELECT owner FROM placements WHERE world = ? AND x = ? AND y = ? AND z = ?");
+    }
+
+    /** DB スレッド専用。テスト中の人の一覧 */
+    private Set<UUID> selectTesters() throws SQLException {
+        Set<UUID> result = new HashSet<>();
+        try (Statement st = conn.createStatement(); ResultSet rs = st.executeQuery("SELECT id FROM testers")) {
+            while (rs.next()) {
+                try {
+                    result.add(UUID.fromString(rs.getString(1)));
+                } catch (IllegalArgumentException e) {
+                    log.warning("testers の不正な値を無視しました: " + rs.getString(1));
+                }
+            }
+        }
+        return result;
     }
 
     private void closeConnection() {
@@ -334,6 +375,11 @@ final class PlacementStore {
                     case DeleteOwner o -> {
                         deleteOwnerStmt.setString(1, o.owner().toString());
                         deleteOwnerStmt.executeUpdate();
+                    }
+                    case SetTester t -> {
+                        PreparedStatement ps = t.on() ? insertTesterStmt : deleteTesterStmt;
+                        ps.setString(1, t.id().toString());
+                        ps.executeUpdate();
                     }
                 }
             }

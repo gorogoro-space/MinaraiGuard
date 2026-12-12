@@ -270,6 +270,11 @@ messages:
   promoted-subtitle: <white>これからは自由に建築・採掘できます</white>
   status-apprentice: <white>見習い期間中です。昇格まであと<green><remaining></green><red><bold>(放置時間は除く)</bold></red></white>
   status-member: <white>あなたは見習いではありません</white>
+  # /minarai test(管理者が自分を見習いとして扱って動作を試す)
+  status-test: <white>テスト中です(解除は /minarai test off)</white>
+  test-on: <green>テストを開始しました。解除するまで見習いとして扱います(スポーン保護も受けます)</green>
+  test-off: <green>テストを終了しました</green>
+  test-usage: "<red>使い方: /minarai test on または /minarai test off</red>"
   admin-notify: <yellow><player> さんが見習い期間中にブロックの破壊を繰り返し試みています</yellow><gray>(<world>
     <x>, <y>, <z>)</gray>
   admin-notify-lava: <yellow><player> さんが見習い期間中に溶岩の設置を繰り返し試みています</yellow><gray>(<world>

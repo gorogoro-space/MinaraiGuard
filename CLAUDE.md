@@ -33,7 +33,7 @@
 - 定期タスクは最小限(現状は見習いの昇格チェック 1 分ごとのみ)
 
 ### データの保存
-- 見習いの設置記録は `plugins/MinaraiGuard/placements.db`(SQLite、ドライバは Paper 同梱)
+- 見習いの設置記録と `/minarai test` でテスト中の人は `plugins/MinaraiGuard/placements.db`(SQLite、ドライバは Paper 同梱)
 - DB の読み書きは専用スレッド `MinaraiGuard-DB` のみ。書き込みはキューに溜めて 1 秒ごとに 1 トランザクションで反映
 - 判定はメモリ上のデータだけで行う。見習いのログイン時にその人の記録だけを読み込み、昇格したら記録を削除
 - プラグインフォルダ以外には何も書き込まない
@@ -89,6 +89,7 @@
 - `/minarai setgate nether`: 現在地と向きを /shigennether の移動先として保存(管理者)
 - `/minarai setgate okome`: 現在地と向きを /okome の移動先として保存(管理者)
 - `/minarai reload`: 設定の再読み込み(管理者)
+- `/minarai test on|off`: 自分を見習いとして扱う / 解除する(管理者、動作の確認用)。解除するまで続く(placements.db の `testers` 表)。テスト中は `minarai.exempt` を持っていても見習いとして扱い、`minarai.bypass` を持っていてもスポーン保護を受ける(`ApprenticeService.bypassesSpawn`)。昇格チェックでは昇格しない。解除時は通常の判定に戻り、テスト中の設置記録は消える
 
 ### 資源ワールドのリセット案内
 - 毎月 1 日 5:20(Asia/Tokyo)にリセット
@@ -99,6 +100,7 @@
 - `config.getString(path, "")` のように既定値を渡すと、jar 内 config.yml の既定値が参照されない。既定値なしで取得して null を判定すること
 - plugin.yml で `default: true` にした権限でも、登録されないと Bukkit は「OP のみ」として扱う。全員向けの機能を権限で縛らない
 - IntelliJ の「アーティファクトのビルド」はクラスファイルが入らないことがある。必ず Gradle でビルドする
+- config.yml の値に「: 」(コロン+スペース)を含めるときは、値全体を `"…"` で囲む。囲まないと YAML の区切りとして読まれ、jar の中の config.yml 全体が読めず、既定値がすべて使われなくなる
 - Paper は乗客がいるプレイヤーを別のワールドへテレポートさせない(`CraftPlayer.teleport0` が false を返す。`PlayerTeleportEvent` より前の判定なのでイベントでは回避できない)。以前は乗り物から降りるだけで乗客を降ろさずに `teleportAsync` していたため、乗客がいる人の別ワールドへの /shigen が `-failed` になっていた。今は別のワールドのときだけ、先に `getChunkAtAsync` で移動先のチャンクを読み込み、メインスレッドの同じ tick で `eject()` → 同期の `teleport()` を行う。`teleportAsync` はチャンクの読み込み中に間が空き、その間にほかのプラグインが見た目の乗客を乗せ直す(1 秒ごとのタスクなど)とまた失敗するため
 
 ## ファイル構成(src/main/java/space/gorogoro/minaraiguard/)

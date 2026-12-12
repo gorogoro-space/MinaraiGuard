@@ -31,7 +31,7 @@ final class BreakListener implements Listener {
     private Decision decide(Player p, Block b) {
         GuardSettings s = plugin.settings();
         if (s.spawn.contains(b)) {
-            if (p.hasPermission(Perms.BYPASS)) return Decision.ALLOW;
+            if (plugin.apprentices().bypassesSpawn(p)) return Decision.ALLOW;
             // 看板など、昇格後のプレイヤーが壊してよいブロック(他人の看板は LWC が守る)
             if (s.spawnMemberBlocks.contains(b.getType()) && !plugin.apprentices().isApprentice(p)) return Decision.ALLOW;
             return Decision.SPAWN;

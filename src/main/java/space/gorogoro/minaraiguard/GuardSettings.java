@@ -39,7 +39,8 @@ final class GuardSettings {
             "shigennether-guide", "shigennether-teleported", "shigennether-failed", "setgate-nether-success",
             "okome-guide", "okome-teleported", "okome-failed", "setgate-okome-success",
             "welcome", "welcome-bedrock", "promoted-title", "promoted-subtitle",
-            "status-apprentice", "status-member", "admin-notify", "admin-notify-lava",
+            "status-apprentice", "status-member", "status-test", "test-on", "test-off", "test-usage",
+            "admin-notify", "admin-notify-lava",
             "reload-success", "reload-failed", "no-permission", "player-only");
 
     private static final List<EntityType> MINECART_TYPES = List.of(

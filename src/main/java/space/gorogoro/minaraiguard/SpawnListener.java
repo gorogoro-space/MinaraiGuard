@@ -58,8 +58,8 @@ final class SpawnListener implements Listener {
         return plugin.settings().spawn;
     }
 
-    private static boolean bypass(Player p) {
-        return p.hasPermission(Perms.BYPASS);
+    private boolean bypass(Player p) {
+        return plugin.apprentices().bypassesSpawn(p); // テスト中は bypass を持っていても保護を受ける
     }
 
     private void denyChange(Player p) {
