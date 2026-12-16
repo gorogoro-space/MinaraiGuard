@@ -41,7 +41,18 @@ final class GuardSettings {
             "welcome", "welcome-bedrock", "promoted-title", "promoted-subtitle",
             "status-apprentice", "status-member", "test-on", "test-off", "test-usage",
             "admin-notify", "admin-notify-lava",
-            "reload-success", "reload-failed", "no-permission", "player-only");
+            "reload-success", "reload-failed", "no-permission", "player-only",
+            "check-title", "check-subtitle", "check-gui-title", "check-gui-title-wrong", "check-item-name",
+            "check-form-title", "check-form-content", "check-form-wrong", "check-success", "check-success-subtitle", "check-locked",
+            "check-kick-timeout", "check-kick-failed", "check-suspended",
+            "humancheck-approved", "humancheck-reset", "humancheck-status", "humancheck-usage",
+            "humancheck-not-found");
+
+    /** 英語版(messages-en)を持つメッセージ。人間確認で、ゲームの言語が日本語以外の人に出す */
+    private static final List<String> MESSAGE_EN_KEYS = List.of(
+            "check-title", "check-subtitle", "check-gui-title", "check-gui-title-wrong", "check-item-name",
+            "check-form-title", "check-form-content", "check-form-wrong", "check-success", "check-success-subtitle", "check-locked",
+            "check-kick-timeout", "check-kick-failed", "check-suspended");
 
     private static final List<EntityType> MINECART_TYPES = List.of(
             EntityType.MINECART, EntityType.CHEST_MINECART, EntityType.FURNACE_MINECART,
@@ -99,8 +110,14 @@ final class GuardSettings {
     boolean notifyAdmins;
     long notifyCooldownMs;
 
+    // 人間確認
+    int checkTimeoutSeconds;
+    int checkMaxFailures;
+    int checkChoices;
+
     // メッセージ
     Map<String, String> messages;
+    Map<String, String> messagesEn;
     Map<EntityType, String> cartNames;
 
     private GuardSettings() {
@@ -164,11 +181,21 @@ final class GuardSettings {
         s.notifyAdmins = c.getBoolean("warning.notify-admins", false);
         s.notifyCooldownMs = Math.round(c.getDouble("warning.notify-cooldown-seconds", 300) * 1000);
 
+        // 既定値を引数で渡さず、jar 内 config.yml の既定値を使う
+        s.checkTimeoutSeconds = Math.max(1, c.getInt("human-check.timeout-seconds"));
+        s.checkMaxFailures = Math.max(1, c.getInt("human-check.max-failures"));
+        s.checkChoices = Math.max(2, Math.min(HumanCheck.COLORS.size(), c.getInt("human-check.choices")));
+
         s.messages = new HashMap<>();
         for (String key : MESSAGE_KEYS) {
             // 既定値を引数で渡すと jar 内の既定値が使われなくなるため、引数なしで取得する
             String v = c.getString("messages." + key);
             s.messages.put(key, v == null ? "" : v);
+        }
+        s.messagesEn = new HashMap<>();
+        for (String key : MESSAGE_EN_KEYS) {
+            String v = c.getString("messages-en." + key);
+            s.messagesEn.put(key, v == null ? "" : v);
         }
         s.cartNames = new EnumMap<>(EntityType.class);
         for (EntityType type : MINECART_TYPES) {

@@ -213,6 +213,19 @@ warning:
   # 同じプレイヤーについての通知の最短間隔(秒)
   notify-cooldown-seconds: 300
 
+# ----- 人間確認(荒らし対策) -----
+# 初めて参加した人に、指定した色のブロックを選んでもらいます(minarai.humancheck.bypass を持つ人を除く)。
+# 合格するまで、チャット・コマンド・移動・ブロックの操作などはできません。
+# 途中で抜けた人・キックされた人は、次のログインでもう一度確認します。
+# 失敗・時間切れはキックのみで、BAN はしません。
+human-check:
+  # 制限時間(秒)。過ぎるとキックします
+  timeout-seconds: 90
+  # この回数だけ不正解になるとキックします
+  max-failures: 3
+  # 色の候補の数(2〜7。赤・青・緑・黄色・白・オレンジ・紫から選びます)
+  choices: 5
+
 # ----- メッセージ(MiniMessage 形式) -----
 # 空文字 "" にするとそのメッセージは表示されません。
 messages:
@@ -284,7 +297,40 @@ messages:
   reload-failed: '<red>設定の再読み込みに失敗しました: <error></red>'
   no-permission: <red>権限がありません</red>
   player-only: このコマンドはプレイヤーのみ実行できます(/minarai reload はコンソールからも使えます)
-  
+
+  # 人間確認。<color> は色名、<left> は残りの回数
+  # チャットログを汚さないよう、チャットには出しません(タイトル・アクションバー・画面・フォームに出します)
+  # ログインしてから画面を開くまで(4 秒)の、画面中央のタイトルとサブタイトル
+  check-title: "<gold>人間確認</gold>"
+  # 画面の幅が狭い人でも見切れないよう、短くしてください
+  check-subtitle: "<white>荒らし対策の確認です(初参加時のみ)</white>"
+  # チェストの画面のタイトルと、ブロックの名前(Java 版)
+  check-gui-title: "【人間確認】「<color>」をクリック"
+  # 不正解のあとの画面のタイトル
+  check-gui-title-wrong: "<red>違います(あと<left>回)</red>「<color>」をクリック"
+  check-item-name: "<white><color>のブロック</white>"
+  # フォームのタイトルと本文(統合版)
+  check-form-title: "人間確認"
+  check-form-content: "荒らし対策のため、初めての方だけ確認しています。『<color>』のボタンを押してください。"
+  # 不正解のあと、出し直したフォームの本文の先頭に付ける
+  check-form-wrong: "<red>違うボタンでした(あと<left>回)</red>"
+  # 合格したときの画面中央のタイトルとサブタイトル
+  check-success: "<green>確認完了</green>"
+  check-success-subtitle: "<white>ありがとうございます</white>"
+  # 確認中にチャット・コマンド・移動などをしようとしたときのアクションバー
+  check-locked: "<red>確認が終わるまで、チャット・コマンド・移動はできません。</red>"
+  # キックの画面
+  check-kick-timeout: "<red>時間切れです。BAN ではないので、もう一度参加すると再挑戦できます。</red>"
+  check-kick-failed: "<red>確認に失敗しました。BAN ではないので、もう一度参加すると再挑戦できます。</red>"
+  # プラグインの更新(plugman reload など)で確認を中断したときのアクションバー。読み込み後に最初からやり直します
+  check-suspended: "<yellow>プラグイン更新のため、確認を一時中断します。</yellow>"
+  # /minarai humancheck(管理者)
+  humancheck-approved: "<green><player> さんを確認済みにしました</green>"
+  humancheck-reset: "<green><player> さんを確認待ちにしました(次のログインで確認します)</green>"
+  humancheck-status: "<white>確認中: <checking>人 / 確認待ちの記録: <pending>件</white>"
+  humancheck-usage: "<red>使い方: /minarai humancheck approve [名前]、/minarai humancheck reset [名前]、/minarai humancheck status</red>"
+  humancheck-not-found: "<red><player> というプレイヤーは見つかりません</red>"
+
   # トロッコの表示名(spawn-cart の <cart> に入ります)
   cart-names:
     CHEST_MINECART: チェスト付きトロッコ
@@ -293,3 +339,22 @@ messages:
     TNT_MINECART: TNT付きトロッコ
     SPAWNER_MINECART: スポナー付きトロッコ
     COMMAND_BLOCK_MINECART: コマンドブロック付きトロッコ
+
+# ----- 人間確認の英語版(MiniMessage 形式) -----
+# ゲームの言語設定が日本語以外の人には、人間確認の案内をこちらで表示します(色名も英語になります)。
+# 空文字 "" にしたものは、日本語(messages)を表示します。
+messages-en:
+  check-title: "<gold>Human check</gold>"
+  check-subtitle: "<white>Anti-spam check (first join only)</white>"
+  check-gui-title: "Human check: click the <color> block"
+  check-gui-title-wrong: "<red>Wrong (<left> left)</red> Click <color>"
+  check-item-name: "<white><color> block</white>"
+  check-form-title: "Human check"
+  check-form-content: "To prevent spam, we check first-time players only. Press the \"<color>\" button."
+  check-form-wrong: "<red>Wrong button (<left> left)</red>"
+  check-success: "<green>Verified</green>"
+  check-success-subtitle: "<white>Thank you!</white>"
+  check-locked: "<red>You can't chat, use commands, or move until you finish the check.</red>"
+  check-kick-timeout: "<red>Time is up. This is not a ban. Rejoin to try again.</red>"
+  check-kick-failed: "<red>Check failed. This is not a ban. Rejoin to try again.</red>"
+  check-suspended: "<yellow>The check is paused for a plugin update.</yellow>"

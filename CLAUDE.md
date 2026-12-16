@@ -33,7 +33,7 @@
 - 定期タスクは最小限(現状は見習いの昇格チェック 1 分ごとのみ)
 
 ### データの保存
-- 見習いの設置記録と `/minarai test` でテスト中の人は `plugins/MinaraiGuard/placements.db`(SQLite、ドライバは Paper 同梱)
+- 見習いの設置記録、`/minarai test` でテスト中の人、人間確認の確認待ち(`pending_checks` 表)は `plugins/MinaraiGuard/placements.db`(SQLite、ドライバは Paper 同梱)
 - DB の読み書きは専用スレッド `MinaraiGuard-DB` のみ。書き込みはキューに溜めて 1 秒ごとに 1 トランザクションで反映
 - 判定はメモリ上のデータだけで行う。見習いのログイン時にその人の記録だけを読み込み、昇格したら記録を削除
 - プラグインフォルダ以外には何も書き込まない
@@ -67,6 +67,16 @@
 - プレイヤー以外の変化も防ぐ: 爆発、境界をまたぐピストン、液体の流入、エンティティによる変化、範囲外からの木の成長、ディスペンサー
 - 見習いとモブによる畑・亀の卵の踏み荒らしは、範囲の真下なら高さを問わず防ぐ(地下の共同農場のため)。昇格後のプレイヤーは、min-y より下では制限しない(一定の信用が置けるため)
 
+### 人間確認(盗まれたアカウント・ボットによるチャット荒らし対策)
+- 対象: 初参加(`hasPlayedBefore()==false`)の人と、`pending_checks` に確認待ちの記録がある人。初参加の時点で記録を作り、合格で消す(途中で抜けても次のログインで再び確認)。`minarai.humancheck.bypass`(既定 OP)は対象外
+- Java 版はチェストの画面(`ChestPrompt`)、統合版は Floodgate があればフォーム(`BedrockFormPrompt`。無ければチェストの画面)。指定された色のブロック(ボタン)を選ぶ。画面はログインから 4 秒後に開き、閉じると 2 秒後に開き直す
+- 確認中はチャット・コマンド・移動(視点は可)・破壊・設置・操作・アイテムを捨てる・ダメージを止める。古い `AsyncPlayerChatEvent` は将来消されても動くよう型を直接参照せず、`Class.forName` で探して LOWEST で止める(`ChatGuard`。LunaChat などが受け取らないように)
+- 間違いが `human-check.max-failures` 回、または `timeout-seconds` を過ぎたらキック(BAN しない)。キックは画面を閉じてから 0.5 秒後(すぐキックすると Java 版で理由が出ず「Connection Lost」になることがあった)
+- チャットログを汚さないよう、チャットに出すのは合格後の見習いのようこそだけ。最初の案内・合格は画面中央のタイトル、不正解は画面のタイトル(統合版はフォームの本文)、制限・一時中断はアクションバー。タイトル・サブタイトルは画面の幅が狭い人でも見切れないよう短くする
+- 確認中は見習いの案内を出さず、ようこそは合格の 1 秒後に出す
+- ゲームの言語(`Player.locale()`)が `ja` 以外の人には `messages-en` の英語で出す(色名も英語)。管理コマンドとようこそは日本語のまま
+- plugman reload では確認中の人の画面を閉じて中断し、読み込み後に最初からやり直す
+
 ### 案内表示
 - 統合版のプレイヤーには、案内の `▶` を `»` に置き換えて送る(統合版のフォントに `▶` が無いため)。判定は Floodgate があれば Floodgate、無ければ Geyser-Spigot の API で行う(softdepend。どちらも無ければ Java 版として扱う)。状態は持たず、送るたびに確認する
 - アクションバー: 制限にかかるたびに毎回
@@ -89,6 +99,7 @@
 - `/minarai setgate nether`: 現在地と向きを /shigennether の移動先として保存(管理者)
 - `/minarai setgate okome`: 現在地と向きを /okome の移動先として保存(管理者)
 - `/minarai reload`: 設定の再読み込み(管理者)
+- `/minarai humancheck approve <名前>` / `reset <名前>` / `status`: 人間確認を確認済みにする / 次のログインで確認させる / 確認中の人数と確認待ちの件数(管理者、コンソールでも可)
 - `/minarai test on|off`: 自分を見習いとして扱う / 解除する(管理者、動作の確認用)。`test on` の時点のプレイ時間を placements.db の `testers` 表に保存し、そこから `apprentice.test-minutes` 分プレイすると、本物と同じくタイトルと効果音で昇格してテストを終える(再起動しても続く)。表示は本物の見習いとまったく同じにし、テスト中の旨は `test on` / `test off` の実行時だけ表示する。テスト中は `minarai.exempt` を持っていても見習いとして扱い、`minarai.bypass` を持っていてもスポーン保護を受ける(`ApprenticeService.bypassesSpawn`)。解除時は通常の判定に戻り、テスト中の設置記録は消える。1.5.0 で `test on` した人(時点が不明)は、最初の判定から数える
 
 ### 資源ワールドのリセット案内
@@ -121,3 +132,7 @@
 - `Perms.java`: 権限ノード
 - `BedrockSupport.java`: 統合版かどうかの判定(`FloodgateHook.java`・`GeyserHook.java` で各 API を呼ぶ)
 - `PlayTimeHook.java`: PlayTimeRewards から放置を除いたプレイ時間を取得
+- `HumanCheck.java`: 人間確認の進行(出題・判定・キック・plugman reload での中断)
+- `CheckListener.java`: 確認中の操作の制限と、チェストの画面のクリック
+- `ChestPrompt.java` / `BedrockFormPrompt.java`: Java 版のチェストの画面 / 統合版のフォーム
+- `ChatGuard.java`: 古い `AsyncPlayerChatEvent` を型を参照せずに止める

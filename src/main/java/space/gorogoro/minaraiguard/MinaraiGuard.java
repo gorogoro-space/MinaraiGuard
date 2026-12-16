@@ -24,6 +24,8 @@ public final class MinaraiGuard extends JavaPlugin {
     private PlacementStore placements;
     private WarningTracker warnings;
     private Messenger messenger;
+    private HumanCheck humanCheck;
+    private ChatGuard chatGuard;
 
     @Override
     public void onEnable() {
@@ -49,8 +51,12 @@ public final class MinaraiGuard extends JavaPlugin {
         warnings = new WarningTracker(this);
         messenger = new Messenger(this);
         apprentices = new ApprenticeService(this);
+        humanCheck = new HumanCheck(this);
 
         PluginManager pm = getServer().getPluginManager();
+        pm.registerEvents(new CheckListener(this), this);
+        chatGuard = new ChatGuard(this);
+        chatGuard.register();
         pm.registerEvents(new SessionListener(this), this);
         pm.registerEvents(new BreakListener(this), this);
         pm.registerEvents(new SpawnListener(this), this);
@@ -79,11 +85,16 @@ public final class MinaraiGuard extends JavaPlugin {
         }
 
         for (Player p : getServer().getOnlinePlayers()) apprentices.refresh(p);
+        // 確認待ちのままオンラインの人(PlugMan での読み込み直しなど)は、確認を最初からやり直す
+        humanCheck.resumeOnlinePlayers();
         getServer().getScheduler().runTaskTimer(this, apprentices::tick, PROMOTION_CHECK_TICKS, PROMOTION_CHECK_TICKS);
     }
 
     @Override
     public void onDisable() {
+        // 確認の画面を閉じてから、イベントの監視を外す(config.yml は保存しない)
+        if (humanCheck != null) humanCheck.shutdown();
+        if (chatGuard != null) chatGuard.unregister();
         // 書き込み待ちの記録をすべて保存してからデータベースを閉じる
         if (placements != null) placements.close();
     }
@@ -129,5 +140,9 @@ public final class MinaraiGuard extends JavaPlugin {
 
     Messenger messenger() {
         return messenger;
+    }
+
+    HumanCheck humanCheck() {
+        return humanCheck;
     }
 }

@@ -38,7 +38,7 @@ import java.util.logging.Logger;
 final class PlacementStore {
 
     // ---- 書き込みキューの操作 ----
-    private sealed interface Op permits Upsert, Delete, DeleteOwner, SetTester {
+    private sealed interface Op permits Upsert, Delete, DeleteOwner, SetTester, SetPending {
     }
 
     private record Upsert(String world, int x, int y, int z, UUID owner) implements Op {
@@ -52,6 +52,14 @@ final class PlacementStore {
 
     /** /minarai test on|off(見習いとして扱うテスト中の人)。base は test on の時点のプレイ時間(tick)、null は解除 */
     private record SetTester(UUID id, Long base) implements Op {
+    }
+
+    /** 人間確認の確認待ち。pending が false なら記録を消す(合格) */
+    private record SetPending(UUID id, boolean pending) implements Op {
+    }
+
+    /** 起動時に読み込む小さな表 */
+    private record Loaded(Map<UUID, Long> testers, Set<UUID> pending) {
     }
 
     /** オンラインの見習い1人分の記録(メインスレッド専用) */
@@ -91,6 +99,11 @@ final class PlacementStore {
      * メインスレッド専用。起動時に DB から読み込む。値が null の人は 1.5.0 で test on した人(時点が不明)
      */
     private final Map<UUID, Long> testers = new HashMap<>();
+    /**
+     * 人間確認の確認待ちの人(初めて参加して、まだ合格していない人)。
+     * メインスレッド専用。起動時に DB から読み込む。合格すると消える
+     */
+    private final Set<UUID> pendingChecks = new HashSet<>();
 
     // 以下は DB スレッドからのみ使う
     private Connection conn;
@@ -101,6 +114,8 @@ final class PlacementStore {
     private PreparedStatement selectOwnerAtStmt;
     private PreparedStatement insertTesterStmt;
     private PreparedStatement deleteTesterStmt;
+    private PreparedStatement insertPendingStmt;
+    private PreparedStatement deletePendingStmt;
 
     PlacementStore(MinaraiGuard plugin) {
         this.plugin = plugin;
@@ -115,12 +130,13 @@ final class PlacementStore {
 
     /** 起動時に一度だけ呼ぶ。失敗したら例外 */
     void open() throws Exception {
-        // 接続と同時に、テスト中の人(数人程度)を読み込む
-        Map<UUID, Long> loaded = executor.submit(() -> {
+        // 接続と同時に、テスト中の人(数人程度)と人間確認の確認待ちの人を読み込む
+        Loaded loaded = executor.submit(() -> {
             openConnection();
-            return selectTesters();
+            return new Loaded(selectTesters(), selectPending());
         }).get(10, TimeUnit.SECONDS);
-        testers.putAll(loaded);
+        testers.putAll(loaded.testers());
+        pendingChecks.addAll(loaded.pending());
         executor.scheduleWithFixedDelay(this::flushSafely, 1, 1, TimeUnit.SECONDS);
     }
 
@@ -144,6 +160,7 @@ final class PlacementStore {
         }
         owners.clear();
         testers.clear();
+        pendingChecks.clear();
     }
 
     // ================================================================
@@ -219,6 +236,26 @@ final class PlacementStore {
     void endTester(UUID id) {
         testers.remove(id);
         queue.add(new SetTester(id, null));
+    }
+
+    /** 人間確認の確認待ちの記録があるか */
+    boolean isPendingCheck(UUID id) {
+        return pendingChecks.contains(id);
+    }
+
+    /** 確認待ちの記録の件数 */
+    int pendingCheckCount() {
+        return pendingChecks.size();
+    }
+
+    /** 確認待ちとして記録する(初めて参加したとき・/minarai humancheck reset)。合格するまで、再起動しても残る */
+    void addPendingCheck(UUID id) {
+        if (pendingChecks.add(id)) queue.add(new SetPending(id, true));
+    }
+
+    /** 確認待ちの記録を消す(合格・/minarai humancheck approve) */
+    void removePendingCheck(UUID id) {
+        if (pendingChecks.remove(id)) queue.add(new SetPending(id, false));
     }
 
     /** 見習いがブロックを置いた */
@@ -324,7 +361,10 @@ final class PlacementStore {
                 }
             }
             if (!hasBase) st.execute("ALTER TABLE testers ADD COLUMN base INTEGER");
+            st.execute("CREATE TABLE IF NOT EXISTS pending_checks (id TEXT NOT NULL PRIMARY KEY) WITHOUT ROWID");
         }
+        insertPendingStmt = conn.prepareStatement("INSERT OR REPLACE INTO pending_checks (id) VALUES (?)");
+        deletePendingStmt = conn.prepareStatement("DELETE FROM pending_checks WHERE id = ?");
         insertTesterStmt = conn.prepareStatement("INSERT OR REPLACE INTO testers (id, base) VALUES (?, ?)");
         deleteTesterStmt = conn.prepareStatement("DELETE FROM testers WHERE id = ?");
         upsertStmt = conn.prepareStatement(
@@ -349,6 +389,21 @@ final class PlacementStore {
                     result.put(UUID.fromString(rs.getString(1)), value);
                 } catch (IllegalArgumentException e) {
                     log.warning("testers の不正な値を無視しました: " + rs.getString(1));
+                }
+            }
+        }
+        return result;
+    }
+
+    /** DB スレッド専用。人間確認の確認待ちの人の一覧 */
+    private Set<UUID> selectPending() throws SQLException {
+        Set<UUID> result = new HashSet<>();
+        try (Statement st = conn.createStatement(); ResultSet rs = st.executeQuery("SELECT id FROM pending_checks")) {
+            while (rs.next()) {
+                try {
+                    result.add(UUID.fromString(rs.getString(1)));
+                } catch (IllegalArgumentException e) {
+                    log.warning("pending_checks の不正な値を無視しました: " + rs.getString(1));
                 }
             }
         }
@@ -409,6 +464,11 @@ final class PlacementStore {
                             deleteTesterStmt.setString(1, t.id().toString());
                             deleteTesterStmt.executeUpdate();
                         }
+                    }
+                    case SetPending p -> {
+                        PreparedStatement stmt = p.pending() ? insertPendingStmt : deletePendingStmt;
+                        stmt.setString(1, p.id().toString());
+                        stmt.executeUpdate();
                     }
                 }
             }

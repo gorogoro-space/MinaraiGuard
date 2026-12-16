@@ -23,6 +23,11 @@ final class SessionListener implements Listener {
     public void onJoin(PlayerJoinEvent e) {
         Player p = e.getPlayer();
         plugin.apprentices().refresh(p);
+        // 初めて参加した人などは、人間確認を先に行う(見習いの案内は合格してから出す)
+        if (plugin.humanCheck().needsCheck(p)) {
+            plugin.humanCheck().start(p);
+            return;
+        }
         // 見習い期間中はログインのたびに案内する
         if (plugin.apprentices().isApprentice(p)) {
             // 参加メッセージに埋もれないよう少し遅らせる
@@ -35,6 +40,7 @@ final class SessionListener implements Listener {
     @EventHandler
     public void onQuit(PlayerQuitEvent e) {
         UUID id = e.getPlayer().getUniqueId();
+        plugin.humanCheck().quit(id);
         plugin.apprentices().quit(id);
         plugin.messenger().clear(id);
         plugin.warnings().clear(id);

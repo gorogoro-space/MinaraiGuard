@@ -14,6 +14,10 @@
 
 ネザー(`world_nether`)でも見習いのルールが適用されます。ネザーには見習いが自由に掘れる地形ブロックはなく、自分で置いたブロック以外は壊せません。ネザーラックや鉱石などを掘ろうとすると、`/shigennether` で資源ネザーゲートの前へ移動できることを案内します。
 
+### 人間確認
+
+初めて参加したプレイヤーには、ログイン直後に簡単な人間確認を行います(盗まれたアカウントやボットによるチャット荒らしの対策)。Java 版はチェストの画面、統合版はフォーム(Floodgate がある場合)で、指定された色のブロックを選びます。確認が終わるまでは、チャット・コマンド・移動などはできません。間違いが続いたときや時間切れのときはキックしますが、BAN はしないので、もう一度参加すると再挑戦できます。合格すると、見習いの歓迎メッセージを表示します。案内は、ゲームの言語が日本語以外の人には英語で表示します。
+
 ### スポーン地点の保護
 
 指定した範囲(X・Z と高さの下限で指定)では、全員に対してブロックの破壊・設置・バケツの使用を禁止します。ただし看板は、昇格後のプレイヤーなら設置・破壊できるので、スポーンの掲示板に看板を貼れます。ドア・ボタン・レバー・チェスト・看板などの操作は自由にできるので、スポーンのテレポート看板や共用チェストもそのまま使えます。高さの下限(`min-y`、既定は 63)より下は保護しないので、スポーン地下の共同農場や植林場を使えます。ただし見習いとモブによる畑・亀の卵の踏み荒らしは、範囲の真下なら高さを問わず防ぎます。
@@ -124,6 +128,9 @@ gradle build
 | `/minarai setgate okome` | 現在地と向きを `/okome` の移動先に設定 | `minarai.admin` |
 | `/minarai reload` | 設定を再読み込み | `minarai.admin` |
 | `/minarai test on` / `off` | 自分を見習いとして扱う / 解除する(動作の確認用) | `minarai.admin` |
+| `/minarai humancheck approve <名前>` | 人間確認を確認済みにする | `minarai.admin` |
+| `/minarai humancheck reset <名前>` | 次のログインで人間確認を受けさせる | `minarai.admin` |
+| `/minarai humancheck status` | 確認中の人数と、確認待ちの記録の件数を表示 | `minarai.admin` |
 
 別のワールドにあるゲートへ移動するときは、頭に乗せている MOB やプレイヤーを降ろしてから移動します(乗客がいると別のワールドへテレポートできないため)。
 
@@ -137,7 +144,8 @@ gradle build
 | `minarai.shigen` | `/shigen` で資源ゲートへ移動できる(権限管理プラグインで false にした場合のみ使えなくなる) | 全員 |
 | `minarai.shigennether` | `/shigennether` で資源ネザーゲートへ移動できる(権限管理プラグインで false にした場合のみ使えなくなる) | 全員 |
 | `minarai.okome` | `/okome` でお米の迷宮型施設へ移動できる(権限管理プラグインで false にした場合のみ使えなくなる) | 全員 |
-| `minarai.admin` | `/minarai reload`、`/minarai setgate`(`nether`・`okome` を含む)、`/minarai test` を実行できる | OP |
+| `minarai.humancheck.bypass` | 人間確認を受けない | OP |
+| `minarai.admin` | `/minarai reload`、`/minarai setgate`(`nether`・`okome` を含む)、`/minarai test`、`/minarai humancheck` を実行できる | OP |
 
 ## 設定
 
@@ -164,7 +172,9 @@ gradle build
 | `spawn-interaction.member-blocks` | 昇格後のプレイヤーがスポーン内で設置・破壊できるブロック(初期値は看板すべて) |
 | `spawn-interaction.allowed-minecarts` | スポーン内に置けるトロッコ |
 | `warning` | 警戒モードの判定と表示間隔、管理者通知。警戒モードは常に有効で、管理者通知(`notify-admins`)は初期設定ではオフです |
+| `human-check` | 人間確認の制限時間・間違えられる回数・候補の数 |
 | `messages` | すべてのメッセージ(MiniMessage 形式) |
+| `messages-en` | 人間確認の英語の案内(ゲームの言語が日本語以外の人に表示) |
 
 ブロックは `OAK_LOG` のような名前か、`"#logs"` のようなタグで指定できます。メッセージを空文字 `""` にすると、そのメッセージは表示されなくなります。
 
@@ -184,7 +194,7 @@ gradle build
 
 ## データの保存
 
-見習いが置いたブロックの記録と、`/minarai test` でテスト中の人は、`plugins/MinaraiGuard/placements.db`(SQLite)に保存されます。プラグインフォルダ以外には何も書き込みません。SQLite のドライバは Paper に同梱されているため、追加のライブラリは不要です。
+見習いが置いたブロックの記録、`/minarai test` でテスト中の人、人間確認の確認待ちの記録は、`plugins/MinaraiGuard/placements.db`(SQLite)に保存されます。プラグインフォルダ以外には何も書き込みません。SQLite のドライバは Paper に同梱されているため、追加のライブラリは不要です。
 
 データベースの読み書きはすべて別スレッドで行い、書き込みは 1 秒ごとにまとめて反映するので、TPS への影響はほとんどありません。見習いが昇格すると、その人の記録は削除されます。記録はプラグイン導入後に見習いが置いたブロックだけが対象です。
 

@@ -51,6 +51,23 @@ final class Messenger {
     }
 
     /**
+     * ゲームの言語が日本語の人か。日本語以外の人には、人間確認の案内を英語(messages-en)で出す。
+     * 言語は Java 版・統合版(Geyser が渡す)ともにクライアントの設定。送られてこなければ Paper は英語として扱う
+     */
+    static boolean isJapanese(CommandSender to) {
+        return !(to instanceof Player p) || "ja".equals(p.locale().getLanguage());
+    }
+
+    /** 相手の言語に合わせたメッセージ。英語版が空なら日本語を使う。空文字は null(=表示しない) */
+    Component renderFor(CommandSender to, String key, TagResolver... resolvers) {
+        if (!isJapanese(to)) {
+            String raw = plugin.settings().messagesEn.getOrDefault(key, "");
+            if (!raw.isEmpty()) return mm.deserialize(raw, resolvers);
+        }
+        return render(key, resolvers);
+    }
+
+    /**
      * 制限にかかったときの通知。
      * @param gate  チャット案内に /shigen 案内を付けるか
      * @param guide チャット案内に /minarai 案内を付けるか
